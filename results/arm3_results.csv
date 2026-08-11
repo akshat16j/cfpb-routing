@@ -1,0 +1,4 @@
+model,accuracy,macro_f1,invalid_rate,tokens_in,tokens_out,sec_per_1k_docs
+tfidf + logreg,0.6777777777777778,0.6798822183743662,0.0,0,0,0.3
+tfidf + logreg (prior-corrected),0.7555555555555555,0.7588576186837778,0.0,0,0,0.2
+llm zeroshot (gemini-3.1-flash-lite),0.9018518518518519,0.9018682840372497,0.0,88090,12089,67.6

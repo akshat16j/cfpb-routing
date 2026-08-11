@@ -1,2 +1,3 @@
 cfpb.duckdb
 data/raw/complaints.csv/
+.env
