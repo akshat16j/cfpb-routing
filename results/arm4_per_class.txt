@@ -1,0 +1,58 @@
+===== random_split =====
+                                                                              precision    recall  f1-score   support
+
+                                                 Checking or savings account      0.736     0.781     0.758      1107
+                                                 Credit card or prepaid card      0.761     0.715     0.737      1507
+Credit reporting, credit repair services, or other personal consumer reports      0.911     0.898     0.904      8417
+                                                             Debt collection      0.706     0.782     0.742      2428
+                          Money transfer, virtual currency, or money service      0.760     0.688     0.722       484
+                                                                    Mortgage      0.824     0.905     0.862      1074
+                                   Payday loan, title loan, or personal loan      0.546     0.450     0.493       249
+                                                                Student loan      0.880     0.677     0.765       359
+                                                       Vehicle loan or lease      0.661     0.575     0.615       379
+
+                                                                    accuracy                          0.830     16004
+                                                                   macro avg      0.754     0.719     0.733     16004
+                                                                weighted avg      0.831     0.830     0.829     16004
+
+--- per-class F1 vs tfidf+logreg (random_split) ---
+                                                                              textcnn_f1  logreg_f1  delta
+Checking or savings account                                                        0.758      0.799 -0.042
+Credit card or prepaid card                                                        0.737      0.773 -0.036
+Credit reporting, credit repair services, or other personal consumer reports       0.904      0.912 -0.008
+Debt collection                                                                    0.742      0.764 -0.022
+Money transfer, virtual currency, or money service                                 0.722      0.747 -0.024
+Mortgage                                                                           0.862      0.874 -0.011
+Payday loan, title loan, or personal loan                                          0.493      0.457  0.037
+Student loan                                                                       0.765      0.805 -0.040
+Vehicle loan or lease                                                              0.615      0.643 -0.028
+
+===== temporal_split =====
+                                                                              precision    recall  f1-score   support
+
+                                                 Checking or savings account      0.825     0.716     0.767      1953
+                                                 Credit card or prepaid card      0.719     0.725     0.722      1927
+Credit reporting, credit repair services, or other personal consumer reports      0.923     0.952     0.938     16262
+                                                             Debt collection      0.706     0.706     0.706      2371
+                          Money transfer, virtual currency, or money service      0.601     0.650     0.625       615
+                                                                    Mortgage      0.867     0.873     0.870      1005
+                                   Payday loan, title loan, or personal loan      0.556     0.355     0.433       310
+                                                                Student loan      0.771     0.762     0.766       323
+                                                       Vehicle loan or lease      0.765     0.467     0.580       529
+
+                                                                    accuracy                          0.863     25295
+                                                                   macro avg      0.748     0.690     0.712     25295
+                                                                weighted avg      0.860     0.863     0.860     25295
+
+--- per-class F1 vs tfidf+logreg (temporal_split) ---
+                                                                              textcnn_f1  logreg_f1  delta
+Checking or savings account                                                        0.767      0.806 -0.039
+Credit card or prepaid card                                                        0.722      0.760 -0.037
+Credit reporting, credit repair services, or other personal consumer reports       0.938      0.943 -0.005
+Debt collection                                                                    0.706      0.720 -0.014
+Money transfer, virtual currency, or money service                                 0.625      0.658 -0.033
+Mortgage                                                                           0.870      0.881 -0.011
+Payday loan, title loan, or personal loan                                          0.433      0.388  0.045
+Student loan                                                                       0.766      0.741  0.025
+Vehicle loan or lease                                                              0.580      0.627 -0.047
+

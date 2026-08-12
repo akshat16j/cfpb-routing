@@ -1,3 +1,5 @@
 cfpb.duckdb
 data/raw/complaints.csv/
 .env
+.claude
+DEFENCE.md

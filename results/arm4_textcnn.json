@@ -1,0 +1,85 @@
+{
+  "config": {
+    "tokenizer": "bert-base-uncased",
+    "max_len": 256,
+    "emb_dim": 128,
+    "filter_widths": [
+      3,
+      4,
+      5
+    ],
+    "n_filters": 100,
+    "dropout": 0.5,
+    "lr": 0.001,
+    "batch_size": 64,
+    "epochs": 8,
+    "val_frac": 0.1,
+    "seed": 42,
+    "pretrained_embeddings": false,
+    "epoch_selection": "val macro-F1, validation carved from train"
+  },
+  "token_stats": {
+    "sample_n": 2000,
+    "median": 177,
+    "p90": 536,
+    "p99": 1350,
+    "mean": 264.9,
+    "max": 4978,
+    "max_len": 256,
+    "truncated_share": 0.3395
+  },
+  "diagnostics": {
+    "random_split": {
+      "best_epoch": 8,
+      "best_val_macro_f1": 0.7588,
+      "val_macro_f1_by_epoch": [
+        0.6631,
+        0.7006,
+        0.7299,
+        0.7393,
+        0.7452,
+        0.739,
+        0.7489,
+        0.7588
+      ],
+      "peaked_early": false,
+      "declined_after_peak": false
+    },
+    "temporal_split": {
+      "best_epoch": 7,
+      "best_val_macro_f1": 0.7354,
+      "val_macro_f1_by_epoch": [
+        0.6564,
+        0.7088,
+        0.7324,
+        0.7305,
+        0.733,
+        0.7347,
+        0.7354,
+        0.733
+      ],
+      "peaked_early": true,
+      "declined_after_peak": false
+    }
+  },
+  "results": [
+    {
+      "scheme": "random_split",
+      "model": "textcnn (scratch emb)",
+      "accuracy": 0.8295426143464134,
+      "macro_f1": 0.7333179403675878,
+      "weighted_f1": 0.8292135768744935,
+      "train_s": 856.5,
+      "latency_ms_per_1k": 482.2
+    },
+    {
+      "scheme": "temporal_split",
+      "model": "textcnn (scratch emb)",
+      "accuracy": 0.8631745404230085,
+      "macro_f1": 0.7117973528153558,
+      "weighted_f1": 0.8601135196165354,
+      "train_s": 662.4,
+      "latency_ms_per_1k": 484.6
+    }
+  ]
+}
