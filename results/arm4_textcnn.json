@@ -12,11 +12,14 @@
     "dropout": 0.5,
     "lr": 0.001,
     "batch_size": 64,
-    "epochs": 8,
+    "max_epochs": 40,
+    "patience": 5,
+    "min_delta": 0.0005,
     "val_frac": 0.1,
     "seed": 42,
     "pretrained_embeddings": false,
-    "epoch_selection": "val macro-F1, validation carved from train"
+    "epoch_selection": "val macro-F1, validation carved from train",
+    "stopping": "early stopping on val macro-F1 (patience 5, min_delta 5e-4); replaced a fixed 8-epoch budget which, on random_split, happened to stop exactly on the validation peak"
   },
   "token_stats": {
     "sample_n": 2000,
@@ -32,6 +35,8 @@
     "random_split": {
       "best_epoch": 8,
       "best_val_macro_f1": 0.7588,
+      "epochs_run": 13,
+      "converged": true,
       "val_macro_f1_by_epoch": [
         0.6631,
         0.7006,
@@ -40,26 +45,64 @@
         0.7452,
         0.739,
         0.7489,
-        0.7588
+        0.7588,
+        0.7325,
+        0.7432,
+        0.7341,
+        0.734,
+        0.7287
       ],
-      "peaked_early": false,
-      "declined_after_peak": false
-    },
-    "temporal_split": {
-      "best_epoch": 7,
-      "best_val_macro_f1": 0.7354,
-      "val_macro_f1_by_epoch": [
-        0.6564,
-        0.7088,
-        0.7324,
-        0.7305,
-        0.733,
-        0.7347,
-        0.7354,
-        0.733
+      "train_loss_by_epoch": [
+        0.8784,
+        0.6361,
+        0.5586,
+        0.5056,
+        0.4688,
+        0.4244,
+        0.3912,
+        0.3561,
+        0.3277,
+        0.3042,
+        0.2747,
+        0.2542,
+        0.2426
       ],
       "peaked_early": true,
-      "declined_after_peak": false
+      "declined_after_peak": true
+    },
+    "temporal_split": {
+      "best_epoch": 6,
+      "best_val_macro_f1": 0.7378,
+      "epochs_run": 11,
+      "converged": true,
+      "val_macro_f1_by_epoch": [
+        0.66,
+        0.7069,
+        0.7202,
+        0.7156,
+        0.7321,
+        0.7378,
+        0.7334,
+        0.7354,
+        0.7199,
+        0.7285,
+        0.7179
+      ],
+      "train_loss_by_epoch": [
+        0.9709,
+        0.7014,
+        0.6147,
+        0.5544,
+        0.5055,
+        0.4598,
+        0.4254,
+        0.3819,
+        0.3529,
+        0.3212,
+        0.2968
+      ],
+      "peaked_early": true,
+      "declined_after_peak": true
     }
   },
   "results": [
@@ -69,17 +112,17 @@
       "accuracy": 0.8295426143464134,
       "macro_f1": 0.7333179403675878,
       "weighted_f1": 0.8292135768744935,
-      "train_s": 856.5,
-      "latency_ms_per_1k": 482.2
+      "train_s": 1542.1,
+      "latency_ms_per_1k": 560.3
     },
     {
       "scheme": "temporal_split",
       "model": "textcnn (scratch emb)",
-      "accuracy": 0.8631745404230085,
-      "macro_f1": 0.7117973528153558,
-      "weighted_f1": 0.8601135196165354,
-      "train_s": 662.4,
-      "latency_ms_per_1k": 484.6
+      "accuracy": 0.8652302826645583,
+      "macro_f1": 0.7140194026470386,
+      "weighted_f1": 0.8629181630256222,
+      "train_s": 1093.4,
+      "latency_ms_per_1k": 601.2
     }
   ]
 }

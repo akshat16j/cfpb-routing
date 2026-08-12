@@ -24,11 +24,16 @@ CFG = dict(
     dropout=0.5,
     lr=1e-3,
     batch_size=64,
-    epochs=8,
+    max_epochs=40,
+    patience=5,
+    min_delta=5e-4,
     val_frac=0.10,
     seed=42,
     pretrained_embeddings=False,
     epoch_selection="val macro-F1, validation carved from train",
+    stopping="early stopping on val macro-F1 (patience 5, min_delta 5e-4); "
+             "replaced a fixed 8-epoch budget which, on random_split, happened "
+             "to stop exactly on the validation peak",
 )
 
 SEED = CFG["seed"]
@@ -113,15 +118,22 @@ def train_one(scheme):
     Xfit, yfit = IDS[fit_idx], Y[fit_idx]
     Xval, yval = IDS[val_idx], Y[val_idx]
 
+    # re-seed the global RNG per split: weight init and dropout both draw from it,
+    # so without this the second split's result depends on how many epochs the
+    # first split happened to run, and neither split is reproducible on its own
+    torch.manual_seed(SEED)
     g = torch.Generator().manual_seed(SEED)
     model = TextCNN(tok.vocab_size, CFG["emb_dim"], CFG["filter_widths"],
                     CFG["n_filters"], len(CLASSES), CFG["dropout"])
     opt = torch.optim.Adam(model.parameters(), lr=CFG["lr"])
     lossf = nn.CrossEntropyLoss()
 
-    best_f1, best_state, curve = -1.0, None, []
+    # train to convergence: stop when val macro-F1 has not improved by min_delta
+    # for `patience` consecutive epochs, then restore the best checkpoint
+    best_f1, best_state, curve, losses = -1.0, None, [], []
+    best_epoch, stale = 0, 0
     t0 = time.time()
-    for ep in range(1, CFG["epochs"] + 1):
+    for ep in range(1, CFG["max_epochs"] + 1):
         model.train()
         perm = torch.randperm(len(Xfit), generator=g)
         tot = 0.0
@@ -134,11 +146,24 @@ def train_one(scheme):
         vp = predict(model, Xval)
         vf1 = f1_score(yval.numpy(), vp, average="macro", zero_division=0)
         curve.append(round(float(vf1), 4))
+        losses.append(round(tot / len(perm), 4))
+        improved = vf1 > best_f1 + CFG["min_delta"]
         print(f"  epoch {ep}  train_loss {tot/len(perm):.4f}  val_macroF1 {vf1:.4f}"
-              + ("  <- best" if vf1 > best_f1 else ""))
-        if vf1 > best_f1:
-            best_f1, best_epoch = vf1, ep
+              + ("  <- best" if improved else f"  (stale {stale+1}/{CFG['patience']})"))
+        if improved:
+            best_f1, best_epoch, stale = vf1, ep, 0
             best_state = {k: v.clone() for k, v in model.state_dict().items()}
+        else:
+            # still keep the better checkpoint even if the gain is under min_delta
+            if vf1 > best_f1:
+                best_f1, best_epoch = vf1, ep
+                best_state = {k: v.clone() for k, v in model.state_dict().items()}
+            stale += 1
+            if stale >= CFG["patience"]:
+                print(f"  early stop: no val gain > {CFG['min_delta']} for "
+                      f"{CFG['patience']} epochs")
+                break
+    epochs_run = len(curve)
     train_s = time.time() - t0 + TOKENIZE_S
 
     model.load_state_dict(best_state)
@@ -160,9 +185,12 @@ def train_one(scheme):
     per_class = pd.Series(f1_score(yte, pred, average=None, zero_division=0),
                           index=CLASSES)
     diag = dict(best_epoch=best_epoch, best_val_macro_f1=round(float(best_f1), 4),
+                epochs_run=epochs_run,
+                converged=epochs_run < CFG["max_epochs"],
                 val_macro_f1_by_epoch=curve,
-                peaked_early=best_epoch < CFG["epochs"],
-                declined_after_peak=bool(best_epoch < CFG["epochs"]
+                train_loss_by_epoch=losses,
+                peaked_early=best_epoch < epochs_run,
+                declined_after_peak=bool(best_epoch < epochs_run
                                          and curve[-1] < best_f1 - 0.005))
     return row, report, per_class, diag
 

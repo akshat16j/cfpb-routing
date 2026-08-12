@@ -52,7 +52,7 @@ splits, same test sets, same metric code.
 | majority baseline | 0.526 | 0.077 | 0.363 | 0.0 | 0.0 |
 | tfidf + logistic reg | **0.849** | **0.753** | **0.845** | 31.6 | 1.0 |
 | tfidf + lightgbm | 0.846 | 0.742 | 0.843 | 109.4 | 23.9 |
-| textcnn (scratch emb) | 0.830 | 0.733 | 0.829 | 856.5 | 482.2 |
+| textcnn (scratch emb) | 0.830 | 0.733 | 0.829 | 1542.1 | 560.3 |
 
 ### temporal_split (test n = 25,295)
 
@@ -61,7 +61,7 @@ splits, same test sets, same metric code.
 | majority baseline | 0.643 | 0.087 | 0.503 | 0.0 | 0.0 |
 | tfidf + logistic reg | **0.876** | **0.725** | **0.872** | 31.0 | 1.0 |
 | tfidf + lightgbm | 0.871 | 0.721 | 0.868 | 104.4 | 24.2 |
-| textcnn (scratch emb) | 0.863 | 0.712 | 0.860 | 662.4 | 484.6 |
+| textcnn (scratch emb) | 0.865 | 0.714 | 0.863 | 1093.4 | 601.2 |
 
 **TF-IDF + logistic regression wins both splits.** Neither gradient boosting nor a
 TextCNN over learned embeddings beats a linear model on bag-of-ngrams at n=80k, and
@@ -111,19 +111,31 @@ help" rather than "does external pretraining help". Tokenized with `transformers
 `bert-base-uncased`. Epochs are selected on a 10% validation set carved from train; each
 test set is scored exactly once.
 
-**It lost, as expected — but not uniformly.** On the two smallest classes the picture splits:
+**Trained to convergence**, not to a fixed budget: training runs until validation macro-F1
+has not improved by 5e-4 for 5 consecutive epochs (cap 40), then the best checkpoint is
+restored. Both splits converged and then declined — random_split peaked at epoch 8 and ran
+to 13, temporal_split peaked at epoch 6 and ran to 11.
 
-| class (temporal) | textcnn F1 | logreg F1 | delta |
+**It lost at convergence, on both splits.** The gap is 1.9 macro-F1 points on the random
+split (0.733 vs 0.753) and 1.1 on the temporal split (0.714 vs 0.725). Training longer does
+not rescue it — past the peak, validation macro-F1 falls while training loss keeps dropping.
+
+### The tail-class result does not replicate across splits
+
+An earlier fixed-budget run appeared to show TextCNN beating logreg on the smallest class
+on both splits. **That did not survive training to convergence.** Per-class F1 vs logreg:
+
+| class | n (train+test) | random Δ | temporal Δ |
 |---|---|---|---|
-| Payday loan, title loan, or personal loan (n=1,242) | 0.433 | 0.388 | **+0.045** |
-| Student loan (n=1,792) | 0.766 | 0.741 | **+0.025** |
-| Vehicle loan or lease (n=1,893) | 0.580 | 0.627 | −0.047 |
+| Payday loan, title loan, or personal loan | 1,242 | **+0.037** | −0.007 |
+| Student loan | 1,792 | −0.040 | **+0.043** |
+| Vehicle loan or lease | 1,893 | −0.028 | −0.006 |
 
-TextCNN **beats logreg on the hardest, smallest class on both splits** (payday loan:
-+0.037 random, +0.045 temporal) while losing overall. It loses on vehicle loan on both.
-So "the CNN holds up on the tail" is half true and should not be overclaimed: it helps
-where the signal is diffuse phrasing, and hurts where the signal is a distinctive
-vocabulary a linear model can key on directly.
+The signs **flip between splits** for both classes where TextCNN wins anything, and the
+per-class test supports are small (249–529 documents), so differences of ±0.04 are not
+distinguishable from noise. The honest reading is that **TextCNN shows no reliable tail
+advantage** — not that it has one. The one durable statement is the negative one: it does
+not beat logreg on any class consistently across both splits.
 
 Per-class logreg figures above were **recomputed** in `textcnn.py`. Note that
 `results/arm1_per_class.txt` and `results/per_class_delta.csv` contain the **LightGBM**
@@ -137,11 +149,16 @@ report, not logreg — arm 1 writes `p_gbm` to those files.
   rather than rationalised after. At 512 tokens it would be 11.1% truncated, at 4× the
   convolution cost. TF-IDF has no such limit — it sees every token in the document, which
   is part of why it wins.
-- **The random-split TextCNN is under-trained.** Validation macro-F1 was still rising at
-  the final epoch (0.663 → 0.759, best = epoch 8 of 8), so its 0.733 is a lower bound, not
-  a converged result. The temporal split did plateau (best = epoch 7, 0.735, with epoch 8
-  at 0.733 — a plateau with noise, not a sharp overfitting decline). Hyperparameters were
-  **not** re-tuned to close the gap; the first configuration run is the one reported.
+- **TextCNN overfits after its peak; it is not under-trained.** Both splits were run to
+  convergence with early stopping. Random split peaked at epoch 8 (val 0.759) then fell to
+  0.729 by epoch 13; temporal peaked at epoch 6 (0.738) then fell to 0.718 by epoch 11 —
+  in both cases while training loss kept falling (0.88 → 0.24 and 0.97 → 0.30). An earlier
+  fixed 8-epoch budget stopped random_split exactly on its peak by coincidence, which made
+  the model look like it had more headroom than it has. It does not. No hyperparameter was
+  re-tuned to close the gap; the only change was replacing the fixed budget with early
+  stopping, and it did not change the outcome.
+- **Tail-class deltas are not stable across splits** and should not be read as findings —
+  see the arm 4 section. Test supports for the three smallest classes are 249–529 documents.
 - **Arm 3 uses a different, smaller, class-balanced evaluation set** (540 docs) than arms
   1 and 4 (full test sets). Its 0.902 is not interchangeable with the temporal-split table.
 - Arm 3 covers zero-shot only on `gemini-3.1-flash-lite`; the few-shot and larger-model arms
@@ -153,7 +170,7 @@ report, not logreg — arm 1 writes `p_gbm` to those files.
 
 ```bash
 python arm1_tfidf.py     # baselines: majority, tfidf+logreg, tfidf+lightgbm
-python textcnn.py        # arm 4: TextCNN, both splits (~25 min CPU)
+python textcnn.py        # arm 4: TextCNN, both splits to convergence (~45 min CPU)
 python arm3_llm.py       # arm 3: LLM (needs GEMINI_API_KEY in .env)
 python hybrid.py         # confidence-routed hybrid frontier
 ```
